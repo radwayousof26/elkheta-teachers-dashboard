@@ -53,3 +53,10 @@
 .last-updated-cell{font-size:.72rem;white-space:nowrap;color:#5f6875;font-variant-numeric:tabular-nums}
 .audit-table{min-width:1180px}
 .audit-table tbody td{padding:7px 9px}
+
+.audit-toolbar-controls{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.audit-teacher-filter{min-width:190px;max-width:260px;font-size:.76rem}
+.btn-clear-audit{border-color:#c62828;color:#b42318;font-weight:700}
+.btn-clear-audit:hover{background:#c62828;color:#fff;border-color:#c62828}
+.btn-clear-audit:disabled{opacity:.55;cursor:wait}
+@media(max-width:600px){.audit-toolbar-controls{width:100%;justify-content:flex-start}.audit-teacher-filter{max-width:100%;flex:1}}

@@ -138,12 +138,14 @@
     if (resetPage) auditPage = 1;
     const body = $("audit-body");
     const start = (auditPage - 1) * AUDIT_PAGE_SIZE;
-    const { data, error, count } = await client
+    const selectedTeacher = $("audit-teacher-filter").value;
+    let auditQuery = client
       .from("teachers_plans_audit")
       .select("*", { count: "exact" })
       .order("changed_at", { ascending: false })
-      .order("id", { ascending: false })
-      .range(start, start + AUDIT_PAGE_SIZE - 1);
+      .order("id", { ascending: false });
+    if (selectedTeacher) auditQuery = auditQuery.eq("teacher_name", selectedTeacher);
+    const { data, error, count } = await auditQuery.range(start, start + AUDIT_PAGE_SIZE - 1);
     if (error) {
       body.innerHTML = '<tr><td colspan="7" class="text-danger py-4">Could not load the modification log: ' + escape(error.message) + '</td></tr>';
       $("audit-count").textContent = "Unavailable";
@@ -182,6 +184,7 @@
     const {data,error}=await client.from("teachers_plans").select("*").order("display_order",{ascending:true});
     if(error){connection("Load failed",false);message("Could not load teacher plans: "+error.message,"error");return null;}
     rows=data||[];
+    fillSelect("audit-teacher-filter", [...new Set(rows.map(r => r.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b)), "All teachers");
     void loadAudit(true);
     if(!rows.length){connection("Access required",false);message("This account is not authorized for this dashboard. Ask the administrator to add your work email to teachers_plans_staff.","error");$("plans-body").innerHTML='<tr><td colspan="8" class="py-5">Your account is not on this dashboard\'s access list.</td></tr>';["kpi-total","kpi-lessons","kpi-data","kpi-approved"].forEach(id=>$(id).textContent="0");$("record-count").textContent="0 records";return false;}
     setupFilters(); page=1; render(); connection("Live connected",true); return true;
@@ -204,6 +207,23 @@
   }
   $("refresh").addEventListener("click",load);
   $("refresh-audit").addEventListener("click",()=>void loadAudit(true));
+  $("audit-teacher-filter").addEventListener("change",()=>void loadAudit(true));
+  $("clear-audit").addEventListener("click",async()=>{
+    const code=window.prompt("Enter employee code to clear the entire modification history:");
+    if(code===null)return;
+    if(!code.trim()){window.alert("Enter the employee code first.");return;}
+    if(!window.confirm("This will permanently delete the entire modification history. Continue?"))return;
+    const button=$("clear-audit");
+    button.disabled=true;
+    const {data,error}=await client.rpc("clear_teachers_plans_audit",{p_code:code.trim()});
+    button.disabled=false;
+    if(error){
+      window.alert("History was not cleared. Check the employee code and try again.");
+      return;
+    }
+    window.alert("History cleared successfully. Deleted entries: "+Number(data||0).toLocaleString());
+    await loadAudit(true);
+  });
   $("audit-prev").addEventListener("click",()=>{if(auditPage>1){auditPage--;void loadAudit();}});
   $("audit-next").addEventListener("click",()=>{auditPage++;void loadAudit();});
   [["filter-lessons","lessons"],["filter-data","data"],["filter-approved","approved"]].forEach(([id,filter])=>{

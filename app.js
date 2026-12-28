@@ -57,11 +57,11 @@
     return `<div class="availability-options" role="group" aria-label="Data available?">
       <label class="availability-option is-true ${value === true ? "selected" : ""}">
         <input class="availability-choice" type="radio" name="availability-${row.id}" data-id="${row.id}" data-field="data_available" value="true" ${value === true ? "checked" : ""}>
-        <span>✓ صح</span>
+        <span aria-hidden="true">✓</span>
       </label>
       <label class="availability-option is-false ${value === false ? "selected" : ""}">
         <input class="availability-choice" type="radio" name="availability-${row.id}" data-id="${row.id}" data-field="data_available" value="false" ${value === false ? "checked" : ""}>
-        <span>✕ خطأ</span>
+        <span aria-hidden="true">✕</span>
       </label>
     </div>`;
   }

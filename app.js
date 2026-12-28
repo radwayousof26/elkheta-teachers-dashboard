@@ -51,16 +51,15 @@
     });
     if(!map.size) root.innerHTML='<div class="text-muted small">No subject data.</div>';
   }
-  function checkbox(field,row) { const value=row[field], id="cb-"+field+"-"+row.id; const checked=value===true?"checked":""; return `<div class="tick-wrap"><input id="${id}" class="track-check" type="checkbox" data-id="${row.id}" data-field="${field}" ${checked}><label class="check-state" for="${id}">${value===true?"Yes":value===false?"No":"—"}</label></div>`; }
-  function availabilityChoices(row) {
-    const value = row.data_available;
-    return `<div class="availability-options" role="group" aria-label="Data available?">
-      <label class="availability-option is-true ${value === true ? "selected" : ""}">
-        <input class="availability-choice" type="radio" name="availability-${row.id}" data-id="${row.id}" data-field="data_available" value="true" ${value === true ? "checked" : ""}>
+  function binaryChoices(field,row,label) {
+    const value = row[field];
+    return `<div class="availability-options" role="group" aria-label="${label}">
+      <label class="availability-option is-true ${value === true ? "selected" : ""}" title="Yes">
+        <input class="availability-choice" type="radio" name="${field}-${row.id}" data-id="${row.id}" data-field="${field}" value="true" ${value === true ? "checked" : ""}>
         <span aria-hidden="true">✓</span>
       </label>
-      <label class="availability-option is-false ${value === false ? "selected" : ""}">
-        <input class="availability-choice" type="radio" name="availability-${row.id}" data-id="${row.id}" data-field="data_available" value="false" ${value === false ? "checked" : ""}>
+      <label class="availability-option is-false ${value === false ? "selected" : ""}" title="No">
+        <input class="availability-choice" type="radio" name="${field}-${row.id}" data-id="${row.id}" data-field="${field}" value="false" ${value === false ? "checked" : ""}>
         <span aria-hidden="true">✕</span>
       </label>
     </div>`;
@@ -77,8 +76,8 @@
         ? '<span class="lesson-all-display">All</span>'
         : `<input class="lesson-input" type="number" min="0" step="1" inputmode="numeric" value="${escape(lesson)}" data-id="${row.id}" data-field="lesson_number" aria-label="Lesson number for ${escape(row.name)}">`}
         <label class="all-option"><input class="all-check" type="checkbox" data-id="${row.id}" data-field="plan_completed" ${row.plan_completed ? "checked" : ""}><span>All</span></label>
-      </div></td><td>${availabilityChoices(row)}</td><td>${checkbox("teacher_approved",row)}</td>`;
-      body.append(tr); const approvedInput=tr.querySelector('[data-field="teacher_approved"]'); if(row.teacher_approved===null)approvedInput.indeterminate=true;
+      </div></td><td>${binaryChoices("data_available",row,"Data available?")}</td><td>${binaryChoices("teacher_approved",row,"Teacher approved?")}</td>`;
+      body.append(tr);
     });
     $("record-count").textContent=list.length.toLocaleString()+" records"; $("page-info").textContent=list.length?`Showing ${start+1}–${Math.min(start+PAGE_SIZE,list.length)} of ${list.length}`:"No records"; $("prev").disabled=page<=1; $("next").disabled=page>=pages;
   }

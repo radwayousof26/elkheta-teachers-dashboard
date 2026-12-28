@@ -3,14 +3,16 @@
   const cfg = window.ELKHETA_SUPABASE_CONFIG || {};
   // Keep this app's sign-in isolated from the Employee Exceptions dashboard.
   // Do not persist or restore a session automatically: staff must sign in here.
+  // Public dashboard: no Supabase Auth session is restored or required.
+  // Requests use the publishable key and the database's restricted anon policy.
   const client = window.supabase && cfg.url && cfg.publishableKey ? window.supabase.createClient(cfg.url, cfg.publishableKey, {
-    auth: { storageKey: "elkheta-teachers-plans-auth", persistSession: false, autoRefreshToken: true, detectSessionInUrl: false }
+    auth: { storageKey: "elkheta-teachers-plans-public", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
   }) : null;
   const $ = id => document.getElementById(id);
   const YEAR_ORDER = ["J4","J5","J6","M1","M2","M3","S1","S2","S2 (B)","S3"];
   const CONTENT_ORDER = ["Old","New","Reshoot","Old + Re - Exp"];
   const PAGE_SIZE = 30;
-  let rows = [], filtered = [], page = 1, activeSubject = "", liveChannel = null, activeUser = null;
+  let rows = [], filtered = [], page = 1, activeSubject = "", liveChannel = null;
   const saving = new Set();
   const escape = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const normalize = value => String(value || "").trim().replace(/\s*-\s*/g,"-").replace(/\s+/g," ");
@@ -90,65 +92,17 @@
       else await load();
     }).subscribe(status=>{if(status==="SUBSCRIBED")connection("Live connected",true);else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")connection("Live connection issue",false);});
   }
-  async function enter(session) {
-    if (!session || activeUser === session.user.id) return;
-    activeUser = session.user.id;
-    $("login-button").disabled = true;
-    $("login-button").textContent = "Checking access…";
-    $("login-message").textContent = "Verifying your staff access…";
-    const access = await load();
-    if (access !== true) {
-      const detail = access === false
-        ? "This email is not authorized for the Teachers Plans Dashboard. Ask the administrator to add it to teachers_plans_staff."
-        : ($("app-message").textContent || "The dashboard could not verify your access. Please try again.");
-      activeUser = null;
-      rows = [];
-      await client.auth.signOut();
-      $("app-shell").hidden = true;
-      $("login-screen").hidden = false;
-      $("login-message").textContent = detail;
-      $("login-button").disabled = false;
-      $("login-button").textContent = "Sign in";
-      return;
-    }
-    $("login-message").textContent = "";
-    $("login-screen").hidden = true;
-    $("app-shell").hidden = false;
-    $("user-email").textContent = session.user.email || "Signed in";
-    $("login-button").disabled = false;
-    $("login-button").textContent = "Sign in";
-    subscribe();
-  }
-  async function leave() {
-    activeUser = null; rows = [];
-    if (liveChannel) { await client.removeChannel(liveChannel); liveChannel = null; }
-    $("app-shell").hidden = true;
-    $("login-screen").hidden = false;
-    $("email").value = "";
-    $("password").value = "";
-  }
-  $("login-form").addEventListener("submit", async e => {
-    e.preventDefault();
-    if (!client) { $("login-message").textContent = "Supabase configuration is missing in config.js."; return; }
-    const button = $("login-button");
-    button.disabled = true; button.textContent = "Signing in…"; $("login-message").textContent = "";
-    const { error } = await client.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
-    if (error) { $("login-message").textContent = error.message; button.disabled = false; button.textContent = "Sign in"; }
-  });
-  $("logout").addEventListener("click", async () => { await client.auth.signOut(); });
   $("refresh").addEventListener("click",load);
   ["year-filter","subject-filter","content-filter","branch-filter"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="subject-filter")activeSubject="";page=1;render();}));
   $("search-filter").addEventListener("input",()=>{page=1;render();});
   $("clear-filters").addEventListener("click",()=>{["year-filter","subject-filter","content-filter","branch-filter"].forEach(id=>$(id).value="");$("search-filter").value="";activeSubject="";page=1;render();});
-  $("prev").addEventListener("click",()=>{if(page>1){page--;renderTable(filtered);}});$("next").addEventListener("click",()=>{if(page<Math.ceil(filtered.length/PAGE_SIZE)){page++;renderTable(filtered);}});
+  $("prev").addEventListener("click",()=>{if(page>1){page--;renderTable(filtered);}});
+  $("next").addEventListener("click",()=>{if(page<Math.ceil(filtered.length/PAGE_SIZE)){page++;renderTable(filtered);}});
   $("plans-body").addEventListener("change",e=>{if(e.target.matches(".lesson-input,.track-check"))save(e.target);});
-  if(!client){$("login-message").textContent="Supabase is not configured. Check config.js.";$("login-message").style.background="#fff8df";}else{
-    // No automatic session restoration. Only an explicit password sign-in opens the app.
-    client.auth.onAuthStateChange((event, session) => {
-      queueMicrotask(() => {
-        if (event === "SIGNED_IN" && session) void enter(session);
-        if (event === "SIGNED_OUT" && activeUser) void leave();
-      });
-    });
+  if(!client){
+    connection("Configuration error",false);
+    message("Supabase is not configured. Check config.js.","error");
+  } else {
+    void load().then(ok=>{ if(ok===true) subscribe(); });
   }
 })();

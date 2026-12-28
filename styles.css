@@ -33,8 +33,11 @@
 .availability-option{min-width:38px;width:38px;height:34px;padding:4px;font-size:1.15rem;line-height:1}
 .availability-option.is-true{color:#198754}
 .availability-option.is-false{color:#c62828}
-.availability-option.is-true.selected{background:#e8f6ed;border-color:#198754;color:#198754}
-.availability-option.is-false.selected{background:#fff0f0;border-color:#c62828;color:#c62828}
+.availability-option.is-true.selected{background:#198754;border-color:#198754;color:#fff}
+.availability-option.is-false.selected{background:#c62828;border-color:#c62828;color:#fff}
+.availability-option.selected span{color:#fff}
+.availability-option:not(.selected).is-true:hover{background:#e8f6ed;border-color:#198754}
+.availability-option:not(.selected).is-false:hover{background:#fff0f0;border-color:#c62828}
 
 /* Old content is display-only for all three follow-up columns */
 .operation-cell{text-align:center!important;vertical-align:middle;color:#667085;font-size:.76rem;font-weight:800;letter-spacing:.02em}

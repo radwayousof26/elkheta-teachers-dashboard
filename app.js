@@ -1,9 +1,7 @@
 (() => {
   "use strict";
   const cfg = window.ELKHETA_SUPABASE_CONFIG || {};
-  // Keep this app's sign-in isolated from the Employee Exceptions dashboard.
-  // Do not persist or restore a session automatically: staff must sign in here.
-  // Public dashboard: no Supabase Auth session is restored or required.
+  // Public dashboard: requests use the publishable key and restricted anon policies.
   // Requests use the publishable key and the database's restricted anon policy.
   const client = window.supabase && cfg.url && cfg.publishableKey ? window.supabase.createClient(cfg.url, cfg.publishableKey, {
     auth: { storageKey: "elkheta-teachers-plans-public", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
@@ -35,7 +33,7 @@
   }
   function renderStats(list) {
     $("kpi-total").textContent = list.length.toLocaleString();
-    $("kpi-lessons").textContent = list.filter(r => r.lesson_number !== null && r.lesson_number !== undefined).length.toLocaleString();
+    $("kpi-lessons").textContent = list.filter(r => (r.lesson_number !== null && r.lesson_number !== undefined) || r.plan_completed === true).length.toLocaleString();
     $("kpi-data").textContent = list.filter(r => r.data_available === true).length.toLocaleString();
     $("kpi-approved").textContent = list.filter(r => r.teacher_approved === true).length.toLocaleString();
   }
@@ -54,6 +52,19 @@
     if(!map.size) root.innerHTML='<div class="text-muted small">No subject data.</div>';
   }
   function checkbox(field,row) { const value=row[field], id="cb-"+field+"-"+row.id; const checked=value===true?"checked":""; return `<div class="tick-wrap"><input id="${id}" class="track-check" type="checkbox" data-id="${row.id}" data-field="${field}" ${checked}><label class="check-state" for="${id}">${value===true?"Yes":value===false?"No":"—"}</label></div>`; }
+  function availabilityChoices(row) {
+    const value = row.data_available;
+    return `<div class="availability-options" role="group" aria-label="Data available?">
+      <label class="availability-option is-true ${value === true ? "selected" : ""}">
+        <input class="availability-choice" type="radio" name="availability-${row.id}" data-id="${row.id}" data-field="data_available" value="true" ${value === true ? "checked" : ""}>
+        <span>✓ صح</span>
+      </label>
+      <label class="availability-option is-false ${value === false ? "selected" : ""}">
+        <input class="availability-choice" type="radio" name="availability-${row.id}" data-id="${row.id}" data-field="data_available" value="false" ${value === false ? "checked" : ""}>
+        <span>✕ خطأ</span>
+      </label>
+    </div>`;
+  }
   function renderTable(list) {
     const body=$("plans-body"); body.innerHTML=""; const pages=Math.max(1,Math.ceil(list.length/PAGE_SIZE)); page=Math.min(page,pages); const start=(page-1)*PAGE_SIZE; const subset=list.slice(start,start+PAGE_SIZE);
     if(!subset.length) body.innerHTML='<tr><td colspan="7" class="text-muted py-5">No records match these filters.</td></tr>';
@@ -62,7 +73,11 @@
       if(row.year!==previousYear){const section=document.createElement("tr");section.className="section-header";section.innerHTML=`<td colspan="7">${escape(row.year)}</td>`;body.append(section);previousYear=row.year;}
       const lesson=row.lesson_number==null?"":String(row.lesson_number);
       const tr=document.createElement("tr");
-      tr.innerHTML=`<td><span class="pill year-pill ${yearClass(row.year)}"><span>${escape(row.year)}</span></span></td><td><span class="pill ${contentClass(row.content)}"><span>${escape(row.content)}</span></span></td><td><span class="pill branch-pill"><span>${escape(row.branch)}</span></span></td><td class="name-cell">${escape(row.name)}</td><td><input class="form-control lesson-input" type="number" min="0" step="1" inputmode="numeric" value="${escape(lesson)}" data-id="${row.id}" data-field="lesson_number" aria-label="Lesson number for ${escape(row.name)}"></td><td>${checkbox("data_available",row)}</td><td>${checkbox("teacher_approved",row)}</td>`;
+      tr.innerHTML=`<td><span class="pill year-pill ${yearClass(row.year)}"><span>${escape(row.year)}</span></span></td><td><span class="pill ${contentClass(row.content)}"><span>${escape(row.content)}</span></span></td><td><span class="pill branch-pill"><span>${escape(row.branch)}</span></span></td><td class="name-cell">${escape(row.name)}</td><td><div class="lesson-field">${row.plan_completed
+        ? '<span class="lesson-all-display">All</span>'
+        : `<input class="lesson-input" type="number" min="0" step="1" inputmode="numeric" value="${escape(lesson)}" data-id="${row.id}" data-field="lesson_number" aria-label="Lesson number for ${escape(row.name)}">`}
+        <label class="all-option"><input class="all-check" type="checkbox" data-id="${row.id}" data-field="plan_completed" ${row.plan_completed ? "checked" : ""}><span>All</span></label>
+      </div></td><td>${availabilityChoices(row)}</td><td>${checkbox("teacher_approved",row)}</td>`;
       body.append(tr); ["data_available","teacher_approved"].forEach(field=>{const input=tr.querySelector(`[data-field="${field}"]`);if(row[field]===null)input.indeterminate=true;});
     });
     $("record-count").textContent=list.length.toLocaleString()+" records"; $("page-info").textContent=list.length?`Showing ${start+1}–${Math.min(start+PAGE_SIZE,list.length)} of ${list.length}`:"No records"; $("prev").disabled=page<=1; $("next").disabled=page>=pages;
@@ -77,9 +92,9 @@
     setupFilters(); page=1; render(); connection("Live connected",true); $("last-updated").textContent="Loaded "+new Date().toLocaleTimeString(); return true;
   }
   async function save(input) {
-    const id=input.dataset.id,field=input.dataset.field;if(!id||! ["lesson_number","data_available","teacher_approved"].includes(field))return;
+    const id=input.dataset.id,field=input.dataset.field;if(!id||! ["lesson_number","plan_completed","data_available","teacher_approved"].includes(field))return;
     const token=id+":"+field;if(saving.has(token))return;let value;
-    if(field==="lesson_number"){const raw=input.value.trim();if(raw==="")value=null;else if(!/^\d+$/.test(raw)){message("Enter a whole number only for the lesson number.","error");input.value="";return;}else value=Number(raw);}else value=input.checked;
+    if(field==="lesson_number"){const raw=input.value.trim();if(raw==="")value=null;else if(!/^\d+$/.test(raw)){message("Enter a whole number only for the lesson number.","error");input.value="";return;}else value=Number(raw);}else if(field==="data_available")value=input.value==="true";else value=input.checked;
     const row=rows.find(r=>r.id===id);if(!row)return;const previous=row[field];saving.add(token);input.disabled=true;message("Saving change…");
     const {data,error}=await client.from("teachers_plans").update({[field]:value}).eq("id",id).select("*").single();saving.delete(token);input.disabled=false;
     if(error||!data){row[field]=previous;message("Save failed: "+(error?error.message:"No updated record returned."),"error");render();return;}
@@ -98,7 +113,7 @@
   $("clear-filters").addEventListener("click",()=>{["year-filter","subject-filter","content-filter","branch-filter"].forEach(id=>$(id).value="");$("search-filter").value="";activeSubject="";page=1;render();});
   $("prev").addEventListener("click",()=>{if(page>1){page--;renderTable(filtered);}});
   $("next").addEventListener("click",()=>{if(page<Math.ceil(filtered.length/PAGE_SIZE)){page++;renderTable(filtered);}});
-  $("plans-body").addEventListener("change",e=>{if(e.target.matches(".lesson-input,.track-check"))save(e.target);});
+  $("plans-body").addEventListener("change",e=>{if(e.target.matches(".lesson-input,.all-check,.availability-choice,.track-check"))save(e.target);});
   if(!client){
     connection("Configuration error",false);
     message("Supabase is not configured. Check config.js.","error");

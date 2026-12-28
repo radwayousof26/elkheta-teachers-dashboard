@@ -56,11 +56,11 @@
     const value = row[field];
     return `<div class="availability-options" role="group" aria-label="${label}">
       <label class="availability-option is-true ${value === true ? "selected" : ""}" title="Yes">
-        <input class="availability-choice" type="radio" name="${field}-${row.id}" data-id="${row.id}" data-field="${field}" value="true" ${value === true ? "checked" : ""}>
+        <input class="availability-choice" type="checkbox" name="${field}-${row.id}" data-id="${row.id}" data-field="${field}" value="true" aria-label="${label}: Yes" ${value === true ? "checked" : ""}>
         <span aria-hidden="true">✓</span>
       </label>
       <label class="availability-option is-false ${value === false ? "selected" : ""}" title="No">
-        <input class="availability-choice" type="radio" name="${field}-${row.id}" data-id="${row.id}" data-field="${field}" value="false" ${value === false ? "checked" : ""}>
+        <input class="availability-choice" type="checkbox" name="${field}-${row.id}" data-id="${row.id}" data-field="${field}" value="false" aria-label="${label}: No" ${value === false ? "checked" : ""}>
         <span aria-hidden="true">✕</span>
       </label>
     </div>`;
@@ -99,7 +99,7 @@
   async function save(input) {
     const id=input.dataset.id,field=input.dataset.field;if(!id||! ["lesson_number","plan_completed","data_available","teacher_approved"].includes(field))return;
     const token=id+":"+field;if(saving.has(token))return;let value;
-    if(field==="lesson_number"){const raw=input.value.trim();if(raw==="")value=null;else if(!/^\d+$/.test(raw)){message("Enter a whole number only for the lesson number.","error");input.value="";return;}else value=Number(raw);}else if(field==="data_available"||field==="teacher_approved")value=input.value==="true";else value=input.checked;
+    if(field==="lesson_number"){const raw=input.value.trim();if(raw==="")value=null;else if(!/^\d+$/.test(raw)){message("Enter a whole number only for the lesson number.","error");input.value="";return;}else value=Number(raw);}else if(field==="data_available"||field==="teacher_approved")value=input.checked ? input.value==="true" : null;else value=input.checked;
     const row=rows.find(r=>r.id===id);if(!row)return;const previous=row[field];saving.add(token);input.disabled=true;message("Saving change…");
     const {data,error}=await client.from("teachers_plans").update({[field]:value}).eq("id",id).select("*").single();saving.delete(token);input.disabled=false;
     if(error||!data){row[field]=previous;message("Save failed: "+(error?error.message:"No updated record returned."),"error");render();return;}

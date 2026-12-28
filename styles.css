@@ -48,3 +48,8 @@
 .stat-filter:hover{border-color:#caa81c;box-shadow:0 4px 13px #00000012;transform:translateY(-1px)}
 .stat-filter.active{border:2px solid #caa81c;background:#fffdf3;padding:14px 16px;box-shadow:0 2px 10px #caa81c22}
 .stat-filter:focus-visible{outline:3px solid #caa81c;outline-offset:2px}
+
+/* Last update timestamps and modification history */
+.last-updated-cell{font-size:.72rem;white-space:nowrap;color:#5f6875;font-variant-numeric:tabular-nums}
+.audit-table{min-width:1180px}
+.audit-table tbody td{padding:7px 9px}

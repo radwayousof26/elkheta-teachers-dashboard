@@ -18,15 +18,6 @@
     <div class="top-actions"><button id="refresh" class="btn-yellow" type="button">↻ Refresh</button><span id="connection" class="connection">Connecting</span></div>
   </div></header>
   <main class="wrap">
-    <section><div class="section-head"><div><h2>Dashboard Overview</h2><p>Summary of records matching your filters.</p></div><small id="last-updated" class="text-muted"></small></div>
-      <div class="stats">
-        <div class="stat"><label>Total Plans</label><strong id="kpi-total">—</strong><small>Teacher plan records</small></div>
-        <div class="stat"><label>Lessons Entered</label><strong id="kpi-lessons">—</strong><small>System lesson numbers entered</small></div>
-        <div class="stat"><label>Data Available</label><strong id="kpi-data">—</strong><small>Marked Yes by the team</small></div>
-        <div class="stat"><label>Teacher Approved</label><strong id="kpi-approved">—</strong><small>Teacher agreement confirmed</small></div>
-      </div>
-    </section>
-    <section><div class="section-head"><div><h2>Subjects &amp; Content Status</h2><p>Select a subject card to filter its plans.</p></div></div><div id="subject-cards" class="subject-grid"><div class="text-muted small">Loading subjects…</div></div></section>
     <section><div class="section-head"><div><h2>Filters</h2><p>The original four columns are preserved; staff complete only the three tracking fields.</p></div></div>
       <div class="panel"><div class="row g-3">
         <div class="col-6 col-lg-2"><label class="filter-label" for="year-filter">YEAR</label><select id="year-filter" class="form-select"><option value="">All years</option></select></div>
@@ -35,6 +26,14 @@
         <div class="col-6 col-lg-2"><label class="filter-label" for="branch-filter">Branch</label><select id="branch-filter" class="form-select"><option value="">All branches</option></select></div>
         <div class="col-12 col-lg-3"><label class="filter-label" for="search-filter">Teacher / Code search</label><input id="search-filter" class="form-control" type="search" placeholder="Search teacher or code…"></div>
       </div><div class="d-flex justify-content-end mt-3"><button id="clear-filters" type="button" class="btn btn-sm btn-outline-secondary">Clear filters</button></div></div>
+    </section>
+    <section><div class="section-head"><div><h2>Dashboard Overview</h2><p>Summary of records matching your filters.</p></div><small id="last-updated" class="text-muted"></small></div>
+      <div class="stats">
+        <div class="stat"><label>Total Plans</label><strong id="kpi-total">—</strong><small>Teacher plan records</small></div>
+        <div class="stat"><label>Lessons Entered</label><strong id="kpi-lessons">—</strong><small>System lesson numbers entered</small></div>
+        <div class="stat"><label>Data Available</label><strong id="kpi-data">—</strong><small>Marked Yes by the team</small></div>
+        <div class="stat"><label>Teacher Approved</label><strong id="kpi-approved">—</strong><small>Teacher agreement confirmed</small></div>
+      </div>
     </section>
     <section class="mt-4"><div class="panel">
       <div class="table-tools"><div><h2>Teachers Plans &amp; Follow-up</h2><p>Every tracking-field change is saved directly to Supabase.</p></div><span id="record-count" class="record-count">0 records</span></div>
@@ -46,6 +45,7 @@
       <div class="pager"><span id="page-info" class="pager-info"></span><div class="d-flex gap-2"><button id="prev" type="button">Previous</button><button id="next" type="button">Next</button></div></div>
       <p class="footnote">Anyone with this link can update the three follow-up fields. The original four columns are read-only. Changes are saved automatically. Blank checkboxes mean “not entered yet”. The lesson number accepts whole numbers only.</p>
     </div></section>
+    <section><div class="section-head"><div><h2>Subjects &amp; Content Status</h2><p>Select a subject card to filter its plans.</p></div></div><div id="subject-cards" class="subject-grid"><div class="text-muted small">Loading subjects…</div></div></section>
   </main>
 </div>
 <script src="./config.js"></script>

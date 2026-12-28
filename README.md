@@ -31,7 +31,7 @@ This dashboard reuses the same Supabase project as the Employee Exceptions appli
 - RLS policies on `teachers_plans` require an authenticated email in `teachers_plans_staff`; the four source columns are read-only and only the three follow-up columns can be updated.
 - Anonymous access is revoked on the teachers-plans data. No policy on this table grants access to employee exception records, and this dashboard does not query those tables.
 
-The shared Auth service means existing Supabase Auth accounts may sign in with the same credentials, but they cannot see this dashboard's data until their email is independently added to `teachers_plans_staff`.
+The shared Auth service means staff may use their existing Supabase Auth email/password, but this dashboard deliberately uses an in-memory, non-persistent session with a unique auth storage key. It never restores the Employee Exceptions dashboard's saved browser session and asks staff to sign in again when this page is reloaded. They cannot see this dashboard's data until their email is independently added to `teachers_plans_staff`.
 
 ## Setup / staff access
 

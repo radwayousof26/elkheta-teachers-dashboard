@@ -78,7 +78,7 @@
         : `<input class="lesson-input" type="number" min="0" step="1" inputmode="numeric" value="${escape(lesson)}" data-id="${row.id}" data-field="lesson_number" aria-label="Lesson number for ${escape(row.name)}">`}
         <label class="all-option"><input class="all-check" type="checkbox" data-id="${row.id}" data-field="plan_completed" ${row.plan_completed ? "checked" : ""}><span>All</span></label>
       </div></td><td>${availabilityChoices(row)}</td><td>${checkbox("teacher_approved",row)}</td>`;
-      body.append(tr); ["data_available","teacher_approved"].forEach(field=>{const input=tr.querySelector(`[data-field="${field}"]`);if(row[field]===null)input.indeterminate=true;});
+      body.append(tr); const approvedInput=tr.querySelector('[data-field="teacher_approved"]'); if(row.teacher_approved===null)approvedInput.indeterminate=true;
     });
     $("record-count").textContent=list.length.toLocaleString()+" records"; $("page-info").textContent=list.length?`Showing ${start+1}–${Math.min(start+PAGE_SIZE,list.length)} of ${list.length}`:"No records"; $("prev").disabled=page<=1; $("next").disabled=page>=pages;
   }

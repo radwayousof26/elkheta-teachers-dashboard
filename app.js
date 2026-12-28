@@ -10,7 +10,7 @@
   const YEAR_ORDER = ["J4","J5","J6","M1","M2","M3","S1","S2","S2 (B)","S3"];
   const CONTENT_ORDER = ["Old","New","Reshoot","Old + Re - Exp"];
   const PAGE_SIZE = 30;
-  let rows = [], filtered = [], page = 1, activeSubject = "", liveChannel = null;
+  let rows = [], filtered = [], page = 1, activeSubject = "", activeMetricFilter = "", liveChannel = null;
   const saving = new Set();
   const escape = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const normalize = value => String(value || "").trim().replace(/\s*-\s*/g,"-").replace(/\s+/g," ");
@@ -27,9 +27,16 @@
     fillSelect("content-filter", [...new Set(rows.map(r => r.content))].sort((a,b) => CONTENT_ORDER.indexOf(a)-CONTENT_ORDER.indexOf(b)), "All content");
     fillSelect("branch-filter", [...new Set(rows.map(r => r.branch))].sort(), "All branches");
   }
+  function matchesMetric(row) {
+    if (row.content === "Old") return false;
+    if (activeMetricFilter === "lessons") return (row.lesson_number !== null && row.lesson_number !== undefined) || row.plan_completed === true;
+    if (activeMetricFilter === "data") return row.data_available === true;
+    if (activeMetricFilter === "approved") return row.teacher_approved === true;
+    return true;
+  }
   function getFiltered() {
     const year=$("year-filter").value, subject=$("subject-filter").value, content=$("content-filter").value, branch=$("branch-filter").value, q=$("search-filter").value.trim().toLowerCase();
-    return rows.filter(r => (!year || r.year===year) && (!subject || subjectOf(r)===subject) && (!activeSubject || subjectOf(r)===activeSubject) && (!content || r.content===content) && (!branch || r.branch===branch) && (!q || r.name.toLowerCase().includes(q) || subjectOf(r).toLowerCase().includes(q)));
+    return rows.filter(r => (!year || r.year===year) && (!subject || subjectOf(r)===subject) && (!activeSubject || subjectOf(r)===activeSubject) && (!content || r.content===content) && (!branch || r.branch===branch) && (!q || r.name.toLowerCase().includes(q) || subjectOf(r).toLowerCase().includes(q)) && (!activeMetricFilter || matchesMetric(r)));
   }
   function renderStats(list) {
     const applicable = list.filter(r => r.content !== "Old");
@@ -37,6 +44,11 @@
     $("kpi-lessons").textContent = applicable.filter(r => (r.lesson_number !== null && r.lesson_number !== undefined) || r.plan_completed === true).length.toLocaleString();
     $("kpi-data").textContent = applicable.filter(r => r.data_available === true).length.toLocaleString();
     $("kpi-approved").textContent = applicable.filter(r => r.teacher_approved === true).length.toLocaleString();
+    [["lessons","filter-lessons"],["data","filter-data"],["approved","filter-approved"]].forEach(([key,id]) => {
+      const card=$(id), active=activeMetricFilter===key;
+      card.classList.toggle("active",active);
+      card.setAttribute("aria-pressed",String(active));
+    });
   }
   function renderSubjects() {
     const map = new Map();
@@ -113,9 +125,17 @@
     }).subscribe(status=>{if(status==="SUBSCRIBED")connection("Live connected",true);else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")connection("Live connection issue",false);});
   }
   $("refresh").addEventListener("click",load);
+  [["filter-lessons","lessons"],["filter-data","data"],["filter-approved","approved"]].forEach(([id,filter])=>{
+    $(id).addEventListener("click",()=>{
+      activeMetricFilter=activeMetricFilter===filter?"":filter;
+      page=1; render();
+      const table=$("plans-body").closest(".table-container");
+      if(table)table.scrollIntoView({behavior:"smooth",block:"start"});
+    });
+  });
   ["year-filter","subject-filter","content-filter","branch-filter"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="subject-filter")activeSubject="";page=1;render();}));
   $("search-filter").addEventListener("input",()=>{page=1;render();});
-  $("clear-filters").addEventListener("click",()=>{["year-filter","subject-filter","content-filter","branch-filter"].forEach(id=>$(id).value="");$("search-filter").value="";activeSubject="";page=1;render();});
+  $("clear-filters").addEventListener("click",()=>{["year-filter","subject-filter","content-filter","branch-filter"].forEach(id=>$(id).value="");$("search-filter").value="";activeSubject="";activeMetricFilter="";page=1;render();});
   $("prev").addEventListener("click",()=>{if(page>1){page--;renderTable(filtered);}});
   $("next").addEventListener("click",()=>{if(page<Math.ceil(filtered.length/PAGE_SIZE)){page++;renderTable(filtered);}});
   $("plans-body").addEventListener("change",e=>{if(e.target.matches(".lesson-input,.all-check,.availability-choice,.track-check"))save(e.target);});

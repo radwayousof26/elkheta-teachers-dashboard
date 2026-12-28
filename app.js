@@ -40,8 +40,15 @@
     fillSelect("content-filter", [...new Set(rows.map(r => r.content))].sort((a,b) => CONTENT_ORDER.indexOf(a)-CONTENT_ORDER.indexOf(b)), "All content");
     fillSelect("branch-filter", [...new Set(rows.map(r => r.branch))].sort(), "All branches");
   }
+  function isOperationOnly(row) {
+    return row.content === "Old" ||
+      (row.year === "M1" &&
+       row.content === "Old + Re - Exp" &&
+       row.branch === "Alexandria" &&
+       normalize(row.name) === "SCI-EN-P0080-Fady Wageh");
+  }
   function matchesMetric(row) {
-    if (row.content === "Old") return false;
+    if (isOperationOnly(row)) return false;
     if (activeMetricFilter === "lessons") return (row.lesson_number !== null && row.lesson_number !== undefined) || row.plan_completed === true;
     if (activeMetricFilter === "data") return row.data_available === true;
     if (activeMetricFilter === "approved") return row.teacher_approved === true;
@@ -52,7 +59,7 @@
     return rows.filter(r => (!year || r.year===year) && (!subject || subjectOf(r)===subject) && (!activeSubject || subjectOf(r)===activeSubject) && (!content || r.content===content) && (!branch || r.branch===branch) && (!q || r.name.toLowerCase().includes(q) || subjectOf(r).toLowerCase().includes(q)) && (!activeMetricFilter || matchesMetric(r)));
   }
   function renderStats(list) {
-    const applicable = list.filter(r => r.content !== "Old");
+    const applicable = list.filter(r => !isOperationOnly(r));
     $("kpi-total").textContent = list.length.toLocaleString();
     $("kpi-lessons").textContent = applicable.filter(r => (r.lesson_number !== null && r.lesson_number !== undefined) || r.plan_completed === true).length.toLocaleString();
     $("kpi-data").textContent = applicable.filter(r => r.data_available === true).length.toLocaleString();
@@ -101,7 +108,7 @@
     subset.forEach(row=>{
       if(row.year!==previousYear){const section=document.createElement("tr");section.className="section-header";section.innerHTML=`<td colspan="8">${escape(row.year)}</td>`;body.append(section);previousYear=row.year;}
       const lesson=row.lesson_number==null?"":String(row.lesson_number);
-      const isOld=row.content==="Old";
+      const isOld=isOperationOnly(row);
       const operationCell='<td class="operation-cell"><span>Operation</span></td>';
       const lessonCell=isOld?operationCell:`<td><div class="lesson-field">${row.plan_completed
         ? '<span class="lesson-all-display">All</span>'

@@ -215,14 +215,23 @@
     if(!window.confirm("This will permanently delete the entire modification history. Continue?"))return;
     const button=$("clear-audit");
     button.disabled=true;
-    const {data,error}=await client.rpc("clear_teachers_plans_audit",{p_code:code.trim()});
-    button.disabled=false;
-    if(error){
-      window.alert("History was not cleared. Check the employee code and try again.");
-      return;
+    try {
+      const {data,error}=await client.rpc("clear_teachers_plans_audit",{p_code:code.trim()});
+      if(error){
+        const detail=String(error.message||"Unknown error");
+        const isWrongCode=/invalid employee code/i.test(detail);
+        window.alert(isWrongCode
+          ? "Incorrect employee code. Enter 2000 to clear the history."
+          : "History was not cleared. Details: "+detail+(error.code?" ["+error.code+"]":""));
+        return;
+      }
+      window.alert("History cleared successfully. Deleted entries: "+Number(data||0).toLocaleString());
+      await loadAudit(true);
+    } catch(err) {
+      window.alert("Could not contact the database. History was not changed. Details: "+String(err?.message||err));
+    } finally {
+      button.disabled=false;
     }
-    window.alert("History cleared successfully. Deleted entries: "+Number(data||0).toLocaleString());
-    await loadAudit(true);
   });
   $("audit-prev").addEventListener("click",()=>{if(auditPage>1){auditPage--;void loadAudit();}});
   $("audit-next").addEventListener("click",()=>{auditPage++;void loadAudit();});

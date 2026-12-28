@@ -10,6 +10,8 @@
   const YEAR_ORDER = ["J4","J5","J6","M1","M2","M3","S1","S2","S2 (B)","S3"];
   const CONTENT_ORDER = ["Old","New","Reshoot","Old + Re - Exp"];
   const PAGE_SIZE = 30;
+  const AUDIT_PAGE_SIZE = 25;
+  let auditPage = 1;
   let rows = [], filtered = [], page = 1, activeSubject = "", activeMetricFilter = "", liveChannel = null;
   const saving = new Set();
   const escape = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -20,6 +22,17 @@
   const contentColor = value => ({"Old":"#386675","New":"#b6e3b6","Reshoot":"#a61c1c","Old + Re - Exp":"#fff2cc"}[value] || "#6c757d");
   function connection(message, state) { $("connection").textContent = message; $("connection").style.background = state === true ? "#198754" : state === false ? "#b02a37" : "#856404"; }
   function message(text, state = "info") { const el = $("app-message"); el.textContent = text || ""; el.style.background = !text ? "transparent" : state === "error" ? "#fff0f0" : state === "success" ? "#eaf7ef" : "#eef5ff"; el.style.color = state === "error" ? "#9b2020" : state === "success" ? "#176b3c" : "#24466b"; }
+  function formatDateTime(value) {
+    if (!value) return "—";
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return "—";
+    return new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Africa/Cairo",
+      day: "2-digit", month: "short", year: "numeric",
+      hour: "2-digit", minute: "2-digit", second: "2-digit",
+      hour12: false
+    }).format(date).replace(",", " ·");
+  }
   function fillSelect(id, values, label) { const el = $(id), previous = el.value; el.innerHTML = `<option value="">${escape(label)}</option>`; values.forEach(value => { const option = document.createElement("option"); option.value = value; option.textContent = value; el.appendChild(option); }); if (values.includes(previous)) el.value = previous; }
   function setupFilters() {
     fillSelect("year-filter", [...new Set(rows.map(r => r.year))].sort((a,b) => YEAR_ORDER.indexOf(a)-YEAR_ORDER.indexOf(b)), "All years");
@@ -44,6 +57,10 @@
     $("kpi-lessons").textContent = applicable.filter(r => (r.lesson_number !== null && r.lesson_number !== undefined) || r.plan_completed === true).length.toLocaleString();
     $("kpi-data").textContent = applicable.filter(r => r.data_available === true).length.toLocaleString();
     $("kpi-approved").textContent = applicable.filter(r => r.teacher_approved === true).length.toLocaleString();
+    const latest = applicable
+      .filter(r => r.updated_at)
+      .sort((a,b) => new Date(b.updated_at) - new Date(a.updated_at))[0];
+    $("last-updated").textContent = latest ? "Latest update: " + formatDateTime(latest.updated_at) : "No updates recorded";
     [["lessons","filter-lessons"],["data","filter-data"],["approved","filter-approved"]].forEach(([key,id]) => {
       const card=$(id), active=activeMetricFilter===key;
       card.classList.toggle("active",active);
@@ -79,10 +96,10 @@
   }
   function renderTable(list) {
     const body=$("plans-body"); body.innerHTML=""; const pages=Math.max(1,Math.ceil(list.length/PAGE_SIZE)); page=Math.min(page,pages); const start=(page-1)*PAGE_SIZE; const subset=list.slice(start,start+PAGE_SIZE);
-    if(!subset.length) body.innerHTML='<tr><td colspan="7" class="text-muted py-5">No records match these filters.</td></tr>';
+    if(!subset.length) body.innerHTML='<tr><td colspan="8" class="text-muted py-5">No records match these filters.</td></tr>';
     let previousYear="";
     subset.forEach(row=>{
-      if(row.year!==previousYear){const section=document.createElement("tr");section.className="section-header";section.innerHTML=`<td colspan="7">${escape(row.year)}</td>`;body.append(section);previousYear=row.year;}
+      if(row.year!==previousYear){const section=document.createElement("tr");section.className="section-header";section.innerHTML=`<td colspan="8">${escape(row.year)}</td>`;body.append(section);previousYear=row.year;}
       const lesson=row.lesson_number==null?"":String(row.lesson_number);
       const isOld=row.content==="Old";
       const operationCell='<td class="operation-cell"><span>Operation</span></td>';
@@ -93,11 +110,71 @@
       </div></td>`;
       const dataCell=isOld?operationCell:`<td>${binaryChoices("data_available",row,"Data available?")}</td>`;
       const approvedCell=isOld?operationCell:`<td>${binaryChoices("teacher_approved",row,"Teacher approved?")}</td>`;
+      const lastUpdatedCell=isOld?'<td class="last-updated-cell">—</td>':`<td class="last-updated-cell">${escape(formatDateTime(row.updated_at))}</td>`;
       const tr=document.createElement("tr");
-      tr.innerHTML=`<td><span class="pill year-pill ${yearClass(row.year)}"><span>${escape(row.year)}</span></span></td><td><span class="pill ${contentClass(row.content)}"><span>${escape(row.content)}</span></span></td><td><span class="pill branch-pill"><span>${escape(row.branch)}</span></span></td><td class="name-cell">${escape(row.name)}</td>${lessonCell}${dataCell}${approvedCell}`;
+      tr.innerHTML=`<td><span class="pill year-pill ${yearClass(row.year)}"><span>${escape(row.year)}</span></span></td><td><span class="pill ${contentClass(row.content)}"><span>${escape(row.content)}</span></span></td><td><span class="pill branch-pill"><span>${escape(row.branch)}</span></span></td><td class="name-cell">${escape(row.name)}</td>${lessonCell}${dataCell}${approvedCell}${lastUpdatedCell}`;
       body.append(tr);
     });
     $("record-count").textContent=list.length.toLocaleString()+" records"; $("page-info").textContent=list.length?`Showing ${start+1}–${Math.min(start+PAGE_SIZE,list.length)} of ${list.length}`:"No records"; $("prev").disabled=page<=1; $("next").disabled=page>=pages;
+  }
+  function auditFieldLabel(field) {
+    return ({
+      lesson_number: "Reached lesson no. on system",
+      plan_completed: "Reached lesson status",
+      data_available: "Data available?",
+      teacher_approved: "Teacher approved?"
+    })[field] || field;
+  }
+  function auditValue(field, value) {
+    if (value === null || value === undefined) return "—";
+    if (field === "plan_completed") return value === true ? "All" : "Not All";
+    if (field === "data_available" || field === "teacher_approved") {
+      return value === true ? "✓ Yes" : value === false ? "✕ No" : "—";
+    }
+    return String(value);
+  }
+  async function loadAudit(resetPage = false) {
+    if (!client) return;
+    if (resetPage) auditPage = 1;
+    const body = $("audit-body");
+    const start = (auditPage - 1) * AUDIT_PAGE_SIZE;
+    const { data, error, count } = await client
+      .from("teachers_plans_audit")
+      .select("*", { count: "exact" })
+      .order("changed_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(start, start + AUDIT_PAGE_SIZE - 1);
+    if (error) {
+      body.innerHTML = '<tr><td colspan="7" class="text-danger py-4">Could not load the modification log: ' + escape(error.message) + '</td></tr>';
+      $("audit-count").textContent = "Unavailable";
+      $("audit-page-info").textContent = "";
+      $("audit-prev").disabled = true;
+      $("audit-next").disabled = true;
+      return;
+    }
+    const total = count || 0;
+    const pages = Math.max(1, Math.ceil(total / AUDIT_PAGE_SIZE));
+    auditPage = Math.min(auditPage, pages);
+    if (!data || !data.length) {
+      body.innerHTML = '<tr><td colspan="7" class="text-muted py-4">No changes have been recorded yet.</td></tr>';
+    } else {
+      body.innerHTML = data.map(item => `<tr>
+        <td class="last-updated-cell">${escape(formatDateTime(item.changed_at))}</td>
+        <td class="name-cell">${escape(item.teacher_name)}</td>
+        <td>${escape(item.school_year)}</td>
+        <td>${escape(item.content_type)}</td>
+        <td>${escape(item.branch || "—")}</td>
+        <td>${escape(auditFieldLabel(item.field_name))}</td>
+        <td>${escape(auditValue(item.field_name, item.old_value))}</td>
+        <td>${escape(auditValue(item.field_name, item.new_value))}</td>
+      </tr>`).join("");
+    }
+    $("audit-count").textContent = total.toLocaleString() + " changes";
+    $("audit-page-info").textContent = total
+      ? `Showing ${start + 1}–${Math.min(start + AUDIT_PAGE_SIZE, total)} of ${total}`
+      : "No changes";
+    $("audit-prev").disabled = auditPage <= 1;
+    $("audit-next").disabled = auditPage >= pages;
   }
   function render() { filtered=getFiltered(); renderStats(filtered); renderSubjects(); renderTable(filtered); }
   async function load() {
@@ -105,8 +182,9 @@
     const {data,error}=await client.from("teachers_plans").select("*").order("display_order",{ascending:true});
     if(error){connection("Load failed",false);message("Could not load teacher plans: "+error.message,"error");return null;}
     rows=data||[];
-    if(!rows.length){connection("Access required",false);message("This account is not authorized for this dashboard. Ask the administrator to add your work email to teachers_plans_staff.","error");$("plans-body").innerHTML='<tr><td colspan="7" class="py-5">Your account is not on this dashboard\'s access list.</td></tr>';["kpi-total","kpi-lessons","kpi-data","kpi-approved"].forEach(id=>$(id).textContent="0");$("record-count").textContent="0 records";return false;}
-    setupFilters(); page=1; render(); connection("Live connected",true); $("last-updated").textContent="Loaded "+new Date().toLocaleTimeString(); return true;
+    void loadAudit(true);
+    if(!rows.length){connection("Access required",false);message("This account is not authorized for this dashboard. Ask the administrator to add your work email to teachers_plans_staff.","error");$("plans-body").innerHTML='<tr><td colspan="8" class="py-5">Your account is not on this dashboard\'s access list.</td></tr>';["kpi-total","kpi-lessons","kpi-data","kpi-approved"].forEach(id=>$(id).textContent="0");$("record-count").textContent="0 records";return false;}
+    setupFilters(); page=1; render(); connection("Live connected",true); return true;
   }
   async function save(input) {
     const id=input.dataset.id,field=input.dataset.field;if(!id||! ["lesson_number","plan_completed","data_available","teacher_approved"].includes(field))return;
@@ -115,16 +193,19 @@
     const row=rows.find(r=>r.id===id);if(!row)return;const previous=row[field];saving.add(token);input.disabled=true;message("Saving change…");
     const {data,error}=await client.from("teachers_plans").update({[field]:value}).eq("id",id).select("*").single();saving.delete(token);input.disabled=false;
     if(error||!data){row[field]=previous;message("Save failed: "+(error?error.message:"No updated record returned."),"error");render();return;}
-    Object.assign(row,data);message("Saved successfully.","success");$("last-updated").textContent="Last saved "+new Date().toLocaleTimeString();render();
+    Object.assign(row,data);message("Saved successfully.","success");render();void loadAudit(true);
   }
   function subscribe() {
     if(liveChannel)client.removeChannel(liveChannel);
     liveChannel=client.channel("teachers-plans-live").on("postgres_changes",{event:"*",schema:"public",table:"teachers_plans"},async payload=>{
-      if(payload.eventType==="UPDATE"&&payload.new?.id){const index=rows.findIndex(r=>r.id===payload.new.id);if(index>=0)rows[index]={...rows[index],...payload.new};else await load();render();}
-      else await load();
+      if(payload.eventType==="UPDATE"&&payload.new?.id){const index=rows.findIndex(r=>r.id===payload.new.id);if(index>=0)rows[index]={...rows[index],...payload.new};else await load();render();void loadAudit(true);}
+      else {await load();void loadAudit(true);}
     }).subscribe(status=>{if(status==="SUBSCRIBED")connection("Live connected",true);else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")connection("Live connection issue",false);});
   }
   $("refresh").addEventListener("click",load);
+  $("refresh-audit").addEventListener("click",()=>void loadAudit(true));
+  $("audit-prev").addEventListener("click",()=>{if(auditPage>1){auditPage--;void loadAudit();}});
+  $("audit-next").addEventListener("click",()=>{auditPage++;void loadAudit();});
   [["filter-lessons","lessons"],["filter-data","data"],["filter-approved","approved"]].forEach(([id,filter])=>{
     $(id).addEventListener("click",()=>{
       activeMetricFilter=activeMetricFilter===filter?"":filter;

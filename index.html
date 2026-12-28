@@ -12,22 +12,10 @@
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-<section id="login-screen">
-  <div class="login-card">
-    <div class="login-brand"><img src="https://logopng-omega.vercel.app/logo.png" alt="Elkheta Logo" onerror="this.style.display='none'"><h1>Teachers Plans Dashboard</h1><p>Sign in with your staff account</p></div>
-    <form id="login-form">
-      <div class="mb-3"><label for="email">Work email</label><input id="email" class="form-control" type="email" autocomplete="username" required></div>
-      <div class="mb-2"><label for="password">Password</label><input id="password" class="form-control" type="password" autocomplete="current-password" required></div>
-      <button id="login-button" class="btn-yellow" type="submit">Sign in</button>
-    </form>
-    <div id="login-message" class="notice mt-3" role="alert"></div>
-    <p class="login-help">Your account must be created by the administrator and added to this dashboard's staff access list.</p>
-  </div>
-</section>
-<div id="app-shell" hidden>
+<div id="app-shell">
   <header class="topbar"><div class="topbar-inner d-flex justify-content-between align-items-center gap-3">
     <div class="brand"><img class="logo" src="https://logopng-omega.vercel.app/logo.png" alt="Elkheta Logo" onerror="this.style.display='none'"><div><h1>Elkheta Teachers Plans Dashboard</h1><p>Academic Year 2026–2027 · Quality Control &amp; Plan Tracking</p></div></div>
-    <div class="top-actions"><span id="user-email" class="user-email"></span><button id="refresh" class="btn-yellow" type="button">↻ Refresh</button><button id="logout" class="btn btn-outline-light btn-sm" type="button">Sign out</button><span id="connection" class="connection">Connecting</span></div>
+    <div class="top-actions"><button id="refresh" class="btn-yellow" type="button">↻ Refresh</button><span id="connection" class="connection">Connecting</span></div>
   </div></header>
   <main class="wrap">
     <section><div class="section-head"><div><h2>Dashboard Overview</h2><p>Summary of records matching your filters.</p></div><small id="last-updated" class="text-muted"></small></div>
@@ -56,7 +44,7 @@
         <th style="min-width:160px">Reached lesson no. on system</th><th style="min-width:145px">Data available?</th><th style="min-width:155px">Teacher approved?</th>
       </tr></thead><tbody id="plans-body"><tr><td colspan="7" class="text-muted py-5">Loading records…</td></tr></tbody></table></div>
       <div class="pager"><span id="page-info" class="pager-info"></span><div class="d-flex gap-2"><button id="prev" type="button">Previous</button><button id="next" type="button">Next</button></div></div>
-      <p class="footnote">Blank checkboxes mean “not entered yet”. Selecting or clearing a checkbox saves True or False. The lesson number accepts whole numbers only.</p>
+      <p class="footnote">Anyone with this link can update the three follow-up fields. The original four columns are read-only. Changes are saved automatically. Blank checkboxes mean “not entered yet”. The lesson number accepts whole numbers only.</p>
     </div></section>
   </main>
 </div>

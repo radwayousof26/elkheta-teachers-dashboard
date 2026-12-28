@@ -28,3 +28,10 @@
 .availability-option input{position:absolute;opacity:0;pointer-events:none}
 .availability-option.is-true.selected{background:#e8f6ed;border-color:#198754;color:#176b3a}
 .availability-option.is-false.selected{background:#fff0f0;border-color:#c93636;color:#a32121}
+
+/* Icon-only availability controls */
+.availability-option{min-width:38px;width:38px;height:34px;padding:4px;font-size:1.15rem;line-height:1}
+.availability-option.is-true{color:#198754}
+.availability-option.is-false{color:#c62828}
+.availability-option.is-true.selected{background:#e8f6ed;border-color:#198754;color:#198754}
+.availability-option.is-false.selected{background:#fff0f0;border-color:#c62828;color:#c62828}

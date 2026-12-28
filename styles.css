@@ -35,3 +35,7 @@
 .availability-option.is-false{color:#c62828}
 .availability-option.is-true.selected{background:#e8f6ed;border-color:#198754;color:#198754}
 .availability-option.is-false.selected{background:#fff0f0;border-color:#c62828;color:#c62828}
+
+/* Old content is display-only for all three follow-up columns */
+.operation-cell{text-align:center!important;vertical-align:middle;color:#667085;font-size:.76rem;font-weight:800;letter-spacing:.02em}
+.operation-cell span{display:inline-block;min-width:104px;padding:7px 12px;border:1px solid #d5dbe3;border-radius:7px;background:#f4f6f8}

@@ -71,7 +71,8 @@
   function matchesMetric(row) {
     if (activeMetricFilter === "operation") return isOperationOnly(row);
     if (isOperationOnly(row)) return false;
-    if (activeMetricFilter === "lessons") return (row.lesson_number !== null && row.lesson_number !== undefined) || row.plan_completed === true;
+    if (activeMetricFilter === "full_upload") return row.plan_completed === true;
+    if (activeMetricFilter === "partial_upload") return row.lesson_number !== null && row.lesson_number !== undefined && row.plan_completed !== true;
     if (activeMetricFilter === "data") return row.data_available === true;
     if (activeMetricFilter === "approved") return row.teacher_approved === true;
     return true;
@@ -83,7 +84,8 @@
   function renderStats(list, operationList = []) {
     const applicable = list.filter(r => !isOperationOnly(r));
     $("kpi-total").textContent = list.length.toLocaleString();
-    $("kpi-lessons").textContent = applicable.filter(r => (r.lesson_number !== null && r.lesson_number !== undefined) || r.plan_completed === true).length.toLocaleString();
+    $("kpi-full-upload").textContent = applicable.filter(r => r.plan_completed === true).length.toLocaleString();
+    $("kpi-partial-upload").textContent = applicable.filter(r => r.lesson_number !== null && r.lesson_number !== undefined && r.plan_completed !== true).length.toLocaleString();
     $("kpi-data").textContent = applicable.filter(r => r.data_available === true).length.toLocaleString();
     $("kpi-approved").textContent = applicable.filter(r => r.teacher_approved === true).length.toLocaleString();
     $("kpi-operation").textContent = operationList.filter(isOperationOnly).length.toLocaleString();
@@ -91,7 +93,7 @@
       .filter(r => r.updated_at)
       .sort((a,b) => new Date(b.updated_at) - new Date(a.updated_at))[0];
     $("last-updated").textContent = latest ? "Latest update: " + formatDateTime(latest.updated_at) : "No updates recorded";
-    [["lessons","filter-lessons"],["data","filter-data"],["approved","filter-approved"],["operation","filter-operation"]].forEach(([key,id]) => {
+    [["full_upload","filter-full-upload"],["partial_upload","filter-partial-upload"],["data","filter-data"],["approved","filter-approved"],["operation","filter-operation"]].forEach(([key,id]) => {
       const card=$(id), active=activeMetricFilter===key;
       card.classList.toggle("active",active);
       card.setAttribute("aria-pressed",String(active));
@@ -248,7 +250,7 @@
     rows=data||[];
     fillSelect("audit-teacher-filter", [...new Set(rows.map(r => r.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b)), "All teachers");
     void loadAudit(true);
-    if(!rows.length){connection("Access required",false);message("This account is not authorized for this dashboard. Ask the administrator to add your work email to teachers_plans_staff.","error");$("plans-body").innerHTML='<tr><td colspan="8" class="py-5">Your account is not on this dashboard\'s access list.</td></tr>';["kpi-total","kpi-lessons","kpi-data","kpi-approved","kpi-operation"].forEach(id=>$(id).textContent="0");$("record-count").textContent="0 records";return false;}
+    if(!rows.length){connection("Access required",false);message("This account is not authorized for this dashboard. Ask the administrator to add your work email to teachers_plans_staff.","error");$("plans-body").innerHTML='<tr><td colspan="8" class="py-5">Your account is not on this dashboard\'s access list.</td></tr>';["kpi-total","kpi-full-upload","kpi-partial-upload","kpi-data","kpi-approved","kpi-operation"].forEach(id=>$(id).textContent="0");$("record-count").textContent="0 records";return false;}
     setupFilters(); page=1; render(); connection("Live connected",true); return true;
   }
   async function save(input) {
@@ -299,7 +301,7 @@
   });
   $("audit-prev").addEventListener("click",()=>{if(auditPage>1){auditPage--;void loadAudit();}});
   $("audit-next").addEventListener("click",()=>{auditPage++;void loadAudit();});
-  [["filter-lessons","lessons"],["filter-data","data"],["filter-approved","approved"],["filter-operation","operation"]].forEach(([id,filter])=>{
+  [["filter-full-upload","full_upload"],["filter-partial-upload","partial_upload"],["filter-data","data"],["filter-approved","approved"],["filter-operation","operation"]].forEach(([id,filter])=>{
     $(id).addEventListener("click",()=>{
       activeMetricFilter=activeMetricFilter===filter?"":filter;
       if(filter==="operation") activeStageIncompleteFilter="";

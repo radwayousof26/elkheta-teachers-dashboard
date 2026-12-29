@@ -12,7 +12,7 @@
   const PAGE_SIZE = 30;
   const AUDIT_PAGE_SIZE = 25;
   let auditPage = 1;
-  let rows = [], filtered = [], page = 1, activeSubject = "", activeMetricFilter = "", liveChannel = null;
+  let rows = [], filtered = [], page = 1, activeSubject = "", activeMetricFilter = "", activeStageIncompleteFilter = "", liveChannel = null;
   const saving = new Set();
   const escape = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const normalize = value => String(value || "").trim().replace(/\s*-\s*/g,"-").replace(/\s+/g," ");
@@ -59,9 +59,9 @@
     if (activeMetricFilter === "approved") return row.teacher_approved === true;
     return true;
   }
-  function getFiltered() {
+  function getFiltered(includeStageFilter = true) {
     const year=$("year-filter").value, subject=$("subject-filter").value, content=$("content-filter").value, branch=$("branch-filter").value, q=$("search-filter").value.trim().toLowerCase();
-    return rows.filter(r => (!year || r.year===year) && (!subject || subjectOf(r)===subject) && (!activeSubject || subjectOf(r)===activeSubject) && (!content || r.content===content) && (!branch || r.branch===branch) && (!q || r.name.toLowerCase().includes(q) || subjectOf(r).toLowerCase().includes(q)) && (!activeMetricFilter || matchesMetric(r)));
+    return rows.filter(r => (!year || r.year===year) && (!subject || subjectOf(r)===subject) && (!activeSubject || subjectOf(r)===activeSubject) && (!content || r.content===content) && (!branch || r.branch===branch) && (!q || r.name.toLowerCase().includes(q) || subjectOf(r).toLowerCase().includes(q)) && (!activeMetricFilter || matchesMetric(r)) && (!includeStageFilter || !activeStageIncompleteFilter || (r.year === activeStageIncompleteFilter && !isOperationOnly(r) && r.plan_completed !== true)));
   }
   function renderStats(list) {
     const applicable = list.filter(r => !isOperationOnly(r));
@@ -78,6 +78,37 @@
       card.classList.toggle("active",active);
       card.setAttribute("aria-pressed",String(active));
     });
+  }
+  function renderStageStats(list) {
+    const root = $("stage-completion-cards");
+    if (!root) return;
+    root.innerHTML = "";
+    YEAR_ORDER.forEach(year => {
+      const stageRows = list.filter(r => r.year === year && !isOperationOnly(r));
+      if (!stageRows.length) return;
+      const complete = stageRows.filter(r => r.plan_completed === true).length;
+      const incomplete = stageRows.length - complete;
+      const percent = Math.round((complete / stageRows.length) * 100);
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "stage-completion-card" + (activeStageIncompleteFilter === year ? " active" : "");
+      card.setAttribute("aria-pressed", String(activeStageIncompleteFilter === year));
+      card.title = "Show incomplete plans for " + year;
+      card.innerHTML = `
+        <span class="stage-card-top"><strong>${escape(year)}</strong><span class="stage-incomplete">${incomplete.toLocaleString()} incomplete</span></span>
+        <span class="stage-percent">${percent}% <small>complete</small></span>
+        <span class="stage-progress"><span style="width:${percent}%"></span></span>
+        <span class="stage-card-foot"><span>${complete.toLocaleString()} complete</span><span>${stageRows.length.toLocaleString()} total</span></span>`;
+      card.addEventListener("click", () => {
+        activeStageIncompleteFilter = activeStageIncompleteFilter === year ? "" : year;
+        page = 1;
+        render();
+        const table = $("plans-body").closest(".table-container");
+        if (table) table.scrollIntoView({behavior:"smooth", block:"start"});
+      });
+      root.append(card);
+    });
+    if (!root.children.length) root.innerHTML = '<div class="text-muted small">No stage data for the selected filters.</div>';
   }
   function renderSubjects() {
     const map = new Map();
@@ -190,7 +221,7 @@
     $("audit-prev").disabled = auditPage <= 1;
     $("audit-next").disabled = auditPage >= pages;
   }
-  function render() { filtered=getFiltered(); renderStats(filtered); renderSubjects(); renderTable(filtered); }
+  function render() { filtered=getFiltered(); renderStats(filtered); renderStageStats(getFiltered(false)); renderSubjects(); renderTable(filtered); }
   async function load() {
     connection("Loading data…",null);
     const {data,error}=await client.from("teachers_plans").select("*").order("display_order",{ascending:true});
@@ -257,7 +288,7 @@
   });
   ["year-filter","subject-filter","content-filter","branch-filter"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="subject-filter")activeSubject="";page=1;render();}));
   $("search-filter").addEventListener("input",()=>{page=1;render();});
-  $("clear-filters").addEventListener("click",()=>{["year-filter","subject-filter","content-filter","branch-filter"].forEach(id=>$(id).value="");$("search-filter").value="";activeSubject="";activeMetricFilter="";page=1;render();});
+  $("clear-filters").addEventListener("click",()=>{["year-filter","subject-filter","content-filter","branch-filter"].forEach(id=>$(id).value="");$("search-filter").value="";activeSubject="";activeMetricFilter="";activeStageIncompleteFilter="";page=1;render();});
   $("prev").addEventListener("click",()=>{if(page>1){page--;renderTable(filtered);}});
   $("next").addEventListener("click",()=>{if(page<Math.ceil(filtered.length/PAGE_SIZE)){page++;renderTable(filtered);}});
   $("plans-body").addEventListener("change",e=>{if(e.target.matches(".lesson-input,.all-check,.availability-choice,.track-check"))save(e.target);});

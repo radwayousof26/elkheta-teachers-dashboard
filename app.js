@@ -57,27 +57,29 @@
        normalize(row.name) === "CH-AR-P0041-Salah Khallaf");
   }
   function matchesMetric(row) {
+    if (activeMetricFilter === "operation") return isOperationOnly(row);
     if (isOperationOnly(row)) return false;
     if (activeMetricFilter === "lessons") return (row.lesson_number !== null && row.lesson_number !== undefined) || row.plan_completed === true;
     if (activeMetricFilter === "data") return row.data_available === true;
     if (activeMetricFilter === "approved") return row.teacher_approved === true;
     return true;
   }
-  function getFiltered(includeStageFilter = true) {
+  function getFiltered(includeStageFilter = true, includeMetricFilter = true) {
     const year=$("year-filter").value, subject=$("subject-filter").value, content=$("content-filter").value, branch=$("branch-filter").value, q=$("search-filter").value.trim().toLowerCase();
-    return rows.filter(r => (!year || r.year===year) && (!subject || subjectOf(r)===subject) && (!activeSubject || subjectOf(r)===activeSubject) && (!content || r.content===content) && (!branch || r.branch===branch) && (!q || r.name.toLowerCase().includes(q) || subjectOf(r).toLowerCase().includes(q)) && (!activeMetricFilter || matchesMetric(r)) && (!includeStageFilter || !activeStageIncompleteFilter || (r.year === activeStageIncompleteFilter && !isOperationOnly(r) && r.plan_completed !== true)));
+    return rows.filter(r => (!year || r.year===year) && (!subject || subjectOf(r)===subject) && (!activeSubject || subjectOf(r)===activeSubject) && (!content || r.content===content) && (!branch || r.branch===branch) && (!q || r.name.toLowerCase().includes(q) || subjectOf(r).toLowerCase().includes(q)) && (!includeMetricFilter || !activeMetricFilter || matchesMetric(r)) && (!includeStageFilter || !activeStageIncompleteFilter || (r.year === activeStageIncompleteFilter && !isOperationOnly(r) && r.plan_completed !== true)));
   }
-  function renderStats(list) {
+  function renderStats(list, operationList = []) {
     const applicable = list.filter(r => !isOperationOnly(r));
     $("kpi-total").textContent = list.length.toLocaleString();
     $("kpi-lessons").textContent = applicable.filter(r => (r.lesson_number !== null && r.lesson_number !== undefined) || r.plan_completed === true).length.toLocaleString();
     $("kpi-data").textContent = applicable.filter(r => r.data_available === true).length.toLocaleString();
     $("kpi-approved").textContent = applicable.filter(r => r.teacher_approved === true).length.toLocaleString();
+    $("kpi-operation").textContent = operationList.filter(isOperationOnly).length.toLocaleString();
     const latest = applicable
       .filter(r => r.updated_at)
       .sort((a,b) => new Date(b.updated_at) - new Date(a.updated_at))[0];
     $("last-updated").textContent = latest ? "Latest update: " + formatDateTime(latest.updated_at) : "No updates recorded";
-    [["lessons","filter-lessons"],["data","filter-data"],["approved","filter-approved"]].forEach(([key,id]) => {
+    [["lessons","filter-lessons"],["data","filter-data"],["approved","filter-approved"],["operation","filter-operation"]].forEach(([key,id]) => {
       const card=$(id), active=activeMetricFilter===key;
       card.classList.toggle("active",active);
       card.setAttribute("aria-pressed",String(active));
@@ -105,6 +107,7 @@
         <span class="stage-card-foot"><span>${complete.toLocaleString()} complete</span><span>${stageRows.length.toLocaleString()} total</span></span>`;
       card.addEventListener("click", () => {
         activeStageIncompleteFilter = activeStageIncompleteFilter === year ? "" : year;
+        activeMetricFilter = "";
         page = 1;
         render();
         const table = $("plans-body").closest(".table-container");
@@ -225,7 +228,7 @@
     $("audit-prev").disabled = auditPage <= 1;
     $("audit-next").disabled = auditPage >= pages;
   }
-  function render() { filtered=getFiltered(); renderStats(filtered); renderStageStats(getFiltered(false)); renderSubjects(); renderTable(filtered); }
+  function render() { filtered=getFiltered(); renderStats(filtered, getFiltered(false, false)); renderStageStats(getFiltered(false, false)); renderSubjects(); renderTable(filtered); }
   async function load() {
     connection("Loading data…",null);
     const {data,error}=await client.from("teachers_plans").select("*").order("display_order",{ascending:true});
@@ -233,7 +236,7 @@
     rows=data||[];
     fillSelect("audit-teacher-filter", [...new Set(rows.map(r => r.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b)), "All teachers");
     void loadAudit(true);
-    if(!rows.length){connection("Access required",false);message("This account is not authorized for this dashboard. Ask the administrator to add your work email to teachers_plans_staff.","error");$("plans-body").innerHTML='<tr><td colspan="8" class="py-5">Your account is not on this dashboard\'s access list.</td></tr>';["kpi-total","kpi-lessons","kpi-data","kpi-approved"].forEach(id=>$(id).textContent="0");$("record-count").textContent="0 records";return false;}
+    if(!rows.length){connection("Access required",false);message("This account is not authorized for this dashboard. Ask the administrator to add your work email to teachers_plans_staff.","error");$("plans-body").innerHTML='<tr><td colspan="8" class="py-5">Your account is not on this dashboard\'s access list.</td></tr>';["kpi-total","kpi-lessons","kpi-data","kpi-approved","kpi-operation"].forEach(id=>$(id).textContent="0");$("record-count").textContent="0 records";return false;}
     setupFilters(); page=1; render(); connection("Live connected",true); return true;
   }
   async function save(input) {
@@ -282,9 +285,10 @@
   });
   $("audit-prev").addEventListener("click",()=>{if(auditPage>1){auditPage--;void loadAudit();}});
   $("audit-next").addEventListener("click",()=>{auditPage++;void loadAudit();});
-  [["filter-lessons","lessons"],["filter-data","data"],["filter-approved","approved"]].forEach(([id,filter])=>{
+  [["filter-lessons","lessons"],["filter-data","data"],["filter-approved","approved"],["filter-operation","operation"]].forEach(([id,filter])=>{
     $(id).addEventListener("click",()=>{
       activeMetricFilter=activeMetricFilter===filter?"":filter;
+      if(filter==="operation") activeStageIncompleteFilter="";
       page=1; render();
       const table=$("plans-body").closest(".table-container");
       if(table)table.scrollIntoView({behavior:"smooth",block:"start"});

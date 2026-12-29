@@ -41,7 +41,12 @@
     fillSelect("branch-filter", [...new Set(rows.map(r => r.branch))].sort(), "All branches");
   }
   function isOperationOnly(row) {
-    return row.content === "Old" ||
+    const oldCourseException =
+      (row.year === "M1" && row.content === "Old" && row.branch === "Alexandria" &&
+       normalize(row.name) === "AR-P0159-Mohamed Ismail") ||
+      (row.year === "M2" && row.content === "Old" && row.branch === "Alexandria" &&
+       normalize(row.name) === "AR-P0141-Abdallah Youssry");
+    return (row.content === "Old" && !oldCourseException) ||
       (row.year === "M1" &&
        row.content === "Old + Re - Exp" &&
        row.branch === "Alexandria" &&

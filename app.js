@@ -126,7 +126,7 @@
   }
   function auditFieldLabel(field) {
     return ({
-      lesson_number: "Reached lesson no. on system",
+      lesson_number: "Reached Lecture no. on system",
       plan_completed: "Reached lesson status",
       data_available: "Data available?",
       teacher_approved: "Teacher approved?"

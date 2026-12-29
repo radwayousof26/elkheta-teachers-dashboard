@@ -65,3 +65,20 @@
 .history-filter-row .filter-label{min-width:145px;margin:0}
 .history-filter-row .audit-teacher-filter{width:min(340px,100%);flex:0 1 340px}
 @media(max-width:520px){.history-filter-row{align-items:stretch;flex-direction:column;gap:6px}.history-filter-row .audit-teacher-filter{width:100%;max-width:none;flex:1}}
+
+
+/* Per-stage incomplete plan completion cards */
+.stage-completion-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:13px}
+.stage-completion-card{display:flex;flex-direction:column;gap:9px;width:100%;padding:13px 14px;text-align:left;font:inherit;color:#333;background:#fff;border:1px solid var(--line);border-radius:11px;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s,transform .15s}
+.stage-completion-card:hover{border-color:#caa81c;box-shadow:0 4px 13px #00000012;transform:translateY(-1px)}
+.stage-completion-card.active{border:2px solid #caa81c;background:#fffdf3;padding:12px 13px;box-shadow:0 2px 10px #caa81c22}
+.stage-completion-card:focus-visible{outline:3px solid #caa81c;outline-offset:2px}
+.stage-card-top,.stage-card-foot{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.stage-card-top strong{font-size:.85rem;font-weight:800}
+.stage-incomplete{font-size:.68rem;font-weight:800;color:#b42318}
+.stage-percent{font-size:1.45rem;font-weight:800;line-height:1.1}
+.stage-percent small{font-size:.67rem;font-weight:700;color:var(--muted)}
+.stage-progress{display:block;height:8px;overflow:hidden;border-radius:20px;background:#edf0f3}
+.stage-progress>span{display:block;height:100%;border-radius:20px;background:#198754}
+.stage-card-foot{font-size:.63rem;color:var(--muted);font-weight:700}
+@media(max-width:520px){.stage-completion-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stage-completion-card{padding:11px}.stage-completion-card.active{padding:10px}}

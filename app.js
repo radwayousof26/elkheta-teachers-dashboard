@@ -56,6 +56,18 @@
        row.branch === "Alexandria" &&
        normalize(row.name) === "CH-AR-P0041-Salah Khallaf");
   }
+  function isLessonOperationOnly(row) {
+    const lessonOperationTeachers = [
+      "HX-P0109-Mohamed Khalil",
+      "PURE-MATH-AR-P0119-Mohamed Elsamady",
+      "MATH-EN-P0032-Shady Elsharkawy",
+      "PSYCH-P0126-Mohamed Abdelkader",
+      "PHYS-EN-P0195-Abdallah Jibreel"
+    ];
+    return row.year === "S2 (B)" &&
+      row.branch === "Alexandria" &&
+      lessonOperationTeachers.includes(normalize(row.name));
+  }
   function matchesMetric(row) {
     if (activeMetricFilter === "operation") return isOperationOnly(row);
     if (isOperationOnly(row)) return false;
@@ -153,7 +165,7 @@
       const lesson=row.lesson_number==null?"":String(row.lesson_number);
       const isOld=isOperationOnly(row);
       const operationCell='<td class="operation-cell"><span>Operation</span></td>';
-      const lessonCell=isOld?operationCell:`<td><div class="lesson-field">${row.plan_completed
+      const lessonCell=(isOld || isLessonOperationOnly(row))?operationCell:`<td><div class="lesson-field">${row.plan_completed
         ? '<span class="lesson-all-display">All</span>'
         : `<input class="lesson-input" type="number" min="0" step="1" inputmode="numeric" value="${escape(lesson)}" data-id="${row.id}" data-field="lesson_number" aria-label="Lesson number for ${escape(row.name)}">`}
         <label class="all-option"><input class="all-check" type="checkbox" data-id="${row.id}" data-field="plan_completed" ${row.plan_completed ? "checked" : ""}><span>All</span></label>
@@ -243,7 +255,9 @@
     const id=input.dataset.id,field=input.dataset.field;if(!id||! ["lesson_number","plan_completed","data_available","teacher_approved"].includes(field))return;
     const token=id+":"+field;if(saving.has(token))return;let value;
     if(field==="lesson_number"){const raw=input.value.trim();if(raw==="")value=null;else if(!/^\d+$/.test(raw)){message("Enter a whole number only for the lesson number.","error");input.value="";return;}else value=Number(raw);}else if(field==="data_available"||field==="teacher_approved")value=input.checked ? input.value==="true" : null;else value=input.checked;
-    const row=rows.find(r=>r.id===id);if(!row)return;const previous=row[field];saving.add(token);input.disabled=true;message("Saving change…");
+    const row=rows.find(r=>r.id===id);if(!row)return;
+    if(isLessonOperationOnly(row) && (field==="lesson_number" || field==="plan_completed")){render();return;}
+    const previous=row[field];saving.add(token);input.disabled=true;message("Saving change…");
     const {data,error}=await client.from("teachers_plans").update({[field]:value}).eq("id",id).select("*").single();saving.delete(token);input.disabled=false;
     if(error||!data){row[field]=previous;message("Save failed: "+(error?error.message:"No updated record returned."),"error");render();return;}
     Object.assign(row,data);message("Saved successfully.","success");render();void loadAudit(true);

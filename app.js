@@ -50,7 +50,11 @@
       (row.year === "M1" &&
        row.content === "Old + Re - Exp" &&
        row.branch === "Alexandria" &&
-       normalize(row.name) === "SCI-EN-P0080-Fady Wageh");
+       normalize(row.name) === "SCI-EN-P0080-Fady Wageh") ||
+      (row.year === "S3" &&
+       row.content === "Old + Re - Exp" &&
+       row.branch === "Alexandria" &&
+       normalize(row.name) === "CH-AR-P0041-Salah Khallaf");
   }
   function matchesMetric(row) {
     if (isOperationOnly(row)) return false;

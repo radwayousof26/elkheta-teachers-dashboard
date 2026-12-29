@@ -68,6 +68,9 @@
       row.branch === "Alexandria" &&
       lessonOperationTeachers.includes(normalize(row.name));
   }
+  function isExcludedFromPlanCompletion(row) {
+    return isOperationOnly(row) || isLessonOperationOnly(row);
+  }
   function matchesMetric(row) {
     if (activeMetricFilter === "operation") return isOperationOnly(row);
     if (isOperationOnly(row)) return false;
@@ -79,7 +82,7 @@
   }
   function getFiltered(includeStageFilter = true, includeMetricFilter = true) {
     const year=$("year-filter").value, subject=$("subject-filter").value, content=$("content-filter").value, branch=$("branch-filter").value, q=$("search-filter").value.trim().toLowerCase();
-    return rows.filter(r => (!year || r.year===year) && (!subject || subjectOf(r)===subject) && (!activeSubject || subjectOf(r)===activeSubject) && (!content || r.content===content) && (!branch || r.branch===branch) && (!q || r.name.toLowerCase().includes(q) || subjectOf(r).toLowerCase().includes(q)) && (!includeMetricFilter || !activeMetricFilter || matchesMetric(r)) && (!includeStageFilter || !activeStageIncompleteFilter || (r.year === activeStageIncompleteFilter && !isOperationOnly(r) && r.plan_completed !== true)));
+    return rows.filter(r => (!year || r.year===year) && (!subject || subjectOf(r)===subject) && (!activeSubject || subjectOf(r)===activeSubject) && (!content || r.content===content) && (!branch || r.branch===branch) && (!q || r.name.toLowerCase().includes(q) || subjectOf(r).toLowerCase().includes(q)) && (!includeMetricFilter || !activeMetricFilter || matchesMetric(r)) && (!includeStageFilter || !activeStageIncompleteFilter || (r.year === activeStageIncompleteFilter && !isExcludedFromPlanCompletion(r) && r.plan_completed !== true)));
   }
   function renderStats(list, operationList = []) {
     const applicable = list.filter(r => !isOperationOnly(r));
@@ -104,7 +107,7 @@
     if (!root) return;
     root.innerHTML = "";
     YEAR_ORDER.forEach(year => {
-      const stageRows = list.filter(r => r.year === year && !isOperationOnly(r));
+      const stageRows = list.filter(r => r.year === year && !isExcludedFromPlanCompletion(r));
       if (!stageRows.length) return;
       const complete = stageRows.filter(r => r.plan_completed === true).length;
       const incomplete = stageRows.length - complete;
